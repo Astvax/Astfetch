@@ -111,8 +111,12 @@ int main(int argc, char* argv[]) {
 
         // print DE:
         print_colored(y, X_POS, "DE: ");
-
         mvprintw(y, X_POS + 4, "%s", get_desktop_environment());
+        y++;
+
+        // pirnt WM:
+        print_colored(y, X_POS, "WM: ");
+        mvprintw(y, X_POS + 4, "%s", get_window_manager());
         y++;
 
         refresh();

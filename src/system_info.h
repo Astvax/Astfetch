@@ -7,3 +7,4 @@ const char* get_kernel(void);
 double get_uptime(void);
 const char* get_shell(void);
 const char* get_desktop_environment(void);
+const char* get_window_manager(void);
