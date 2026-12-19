@@ -1,0 +1,12 @@
+astfetch
+
+*.o
+*.out
+
+build/
+
+.vscode/
+.idea/
+
+core
+core.*
