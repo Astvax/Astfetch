@@ -143,7 +143,7 @@ const char* get_shell(void) {
 
 // get desktop environment from XDG_SESSION_DESKTOP
 const char* get_desktop_environment(void) {
-    const char* DE = getenv("XDG_CURRENT_DESKTOP");
+    const char* DE = getenv("XDG_SESSION_DESKTOP");
 
     if (DE == NULL || DE[0] == '\0') {
         return "Unknown";
@@ -154,7 +154,7 @@ const char* get_desktop_environment(void) {
 
 // get window manager from XDG_CURRENT_DESKTOP
 const char* get_window_manager(void) {
-    const char* WM = getenv("XDG_CURRENT_DESKTOP");
+    const char* WM = getenv("XDG_SESSION_TYPE");
 
     if (WM == NULL || WM[0] == '\0') {
         return "Unknown";
