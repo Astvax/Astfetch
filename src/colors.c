@@ -11,7 +11,7 @@ int define_color(const char* str) {
         return COLOR_GREEN;
 
     if (strcmp(str, "YELLOW") == 0)
-        return COLOR_YELLOW;
+        return COLOR_YELLOW; 
 
     if (strcmp(str, "BLUE") == 0)
         return COLOR_BLUE;

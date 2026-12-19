@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/statvfs.h>
 
 const char* get_username(void) {
     const char* username = getenv("USER");
@@ -17,16 +18,16 @@ const char* get_username(void) {
 const char* get_distro_name(void) {
     static char distro[256];
 
-    FILE* distrofile = fopen("/etc/os-release", "r");
+    FILE* distroFile = fopen("/etc/os-release", "r");
 
-    if (distrofile == NULL) {
+    if (distroFile == NULL) {
         perror("Error opening /etc/os-release");
-        return NULL;
+        return "Unknown";
     }
 
     char buffer[512];
 
-    while (fgets(buffer, sizeof(buffer), distrofile) != NULL) {
+    while (fgets(buffer, sizeof(buffer), distroFile) != NULL) {
         if (strncmp(buffer, "PRETTY_NAME=", 12) == 0) {
             char* value = strchr(buffer, '=');
 
@@ -45,17 +46,17 @@ const char* get_distro_name(void) {
 
                 snprintf(distro, sizeof(distro), "%s", value);
 
-                fclose(distrofile);
+                fclose(distroFile);
                 return distro;
             }
         }
     }
 
-    fclose(distrofile);
+    fclose(distroFile);
     return NULL;
 }
 
-//get hostname by unistd
+//get hostname by unistd.h
 const char* get_hostname(void) {
     static char hostname[256];
     
@@ -71,21 +72,21 @@ const char* get_hostname(void) {
 // get kernel from /proc/sys/kernel/osrelease
 const char* get_kernel(void) {
     static char kernel[256];
-    FILE* kernelfile = fopen("/proc/sys/kernel/osrelease", "r");
+    FILE* kernelFile = fopen("/proc/sys/kernel/osrelease", "r");
 
-    if (kernelfile == NULL) {
+    if (kernelFile == NULL) {
         perror("Error opening /proc/sys/kernel/osrelease");
         return "Unknown";
     }
 
-    if (fgets(kernel, sizeof(kernel), kernelfile) == NULL) {
-        fclose(kernelfile);
+    if (fgets(kernel, sizeof(kernel), kernelFile) == NULL) {
+        fclose(kernelFile);
         return "Unknown";
     }
 
     kernel[strcspn(kernel, "\r\n")] = '\0';
 
-    fclose(kernelfile);
+    fclose(kernelFile);
 
     return kernel;
 }
@@ -141,7 +142,7 @@ const char* get_shell(void) {
     return version;
 }
 
-// get desktop environment from XDG_SESSION_DESKTOP
+// get desktop environment from $XDG_SESSION_DESKTOP
 const char* get_desktop_environment(void) {
     const char* DE = getenv("XDG_SESSION_DESKTOP");
 
@@ -152,7 +153,7 @@ const char* get_desktop_environment(void) {
     return DE;
 }
 
-// get window manager from XDG_CURRENT_DESKTOP
+// get window manager from $XDG_CURRENT_DESKTOP
 const char* get_window_manager(void) {
     const char* WM = getenv("XDG_SESSION_TYPE");
 
@@ -163,3 +164,81 @@ const char* get_window_manager(void) {
     return WM;
 }
 
+// get terminal from $TERM
+const char* get_terminal(void) {
+    const char* TERM = getenv("TERM");
+
+    if (TERM == NULL || TERM[0] == '\0') {
+        return "Unknown";
+    } 
+
+    return TERM;
+}
+
+// get memory info from /proc/meminfo 
+const char* get_memory(void) {
+    FILE* memoryFile = fopen("/proc/meminfo", "r");
+    
+    if (memoryFile == NULL) {
+        perror("Error opening /proc/meminfo");
+        return "Unknown";
+    }
+
+    char buffer[512];
+    
+    unsigned long long total = 0;
+    unsigned long long available = 0;
+
+
+    while (fgets(buffer, sizeof(buffer), memoryFile) != NULL) {
+        if (strncmp(buffer, "MemTotal:", 9) == 0) {
+            sscanf(buffer, "MemTotal: %llu kB", &total);
+        }
+
+        if (strncmp(buffer, "MemAvailable:",13) == 0) {
+            sscanf(buffer, "MemAvailable: %llu kB", &available);
+        }
+    }
+
+
+    fclose(memoryFile);
+    if (total == 0 || available == 0) {
+        return "Unknown";
+    }
+
+    unsigned long long used = (total - available);
+    double percentage = (double)used/total * 100;
+
+    double totalGB = (double)total / (1024 * 1024);
+    double usedGB = (double)used / (1024 * 1024);
+    
+    static char result[128];
+
+    snprintf(result, sizeof(result), "%.2f GiB / %.2f GiB (%.0f%%)", usedGB, totalGB, percentage);
+
+    return result;
+}
+
+// get disk from sys/statvfs.h
+const char* get_disk(void) {
+    struct statvfs disk;
+
+    if (statvfs("/", &disk) != 0) {
+        perror("statvfs");
+        return "Unknown";
+    }
+
+    unsigned long long total = disk.f_blocks * disk.f_frsize;
+    unsigned long long available = disk.f_bavail * disk.f_frsize;
+    unsigned long long used = total - available;
+
+    double totalGB = (double)total / (1024 * 1024 * 1024);
+    double usedGB = (double)used / (1024 * 1024 * 1024);
+    double percentage = (double)used / total * 100;
+
+    static char result[128];
+
+    snprintf(result, sizeof(result), "%.2f GiB / %.2f GiB (%.0f%%)", usedGB, totalGB, percentage);
+
+    return result;
+}

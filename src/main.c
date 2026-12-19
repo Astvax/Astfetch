@@ -118,6 +118,21 @@ int main(int argc, char* argv[]) {
         print_colored(y, X_POS, "WM: ");
         mvprintw(y, X_POS + 4, "%s", get_window_manager());
         y++;
+        
+        // print TERMINAL:
+        print_colored(y, X_POS, "Terminal: ");
+        mvprintw(y, X_POS + 10, "%s", get_terminal());
+        y++;
+
+        // print MEMORY:
+        print_colored(y, X_POS, "Memory: ");
+        mvprintw(y, X_POS + 8, "%s", get_memory());
+        y++;
+
+        //print DISK:
+        print_colored(y, X_POS, "Disk (/) ");
+        mvprintw(y, X_POS + 9, "%s", get_disk());
+        y++;
 
         refresh();
 
