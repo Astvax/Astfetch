@@ -144,7 +144,7 @@ const char* get_shell(void) {
 
 // get desktop environment from $XDG_SESSION_DESKTOP
 const char* get_desktop_environment(void) {
-    const char* DE = getenv("XDG_SESSION_DESKTOP");
+    const char* DE = getenv("XDG_CURRENT_DESKTOP");
 
     if (DE == NULL || DE[0] == '\0') {
         return "Unknown";
@@ -154,14 +154,14 @@ const char* get_desktop_environment(void) {
 }
 
 // get window manager from $XDG_CURRENT_DESKTOP
-const char* get_window_manager(void) {
-    const char* WM = getenv("XDG_SESSION_TYPE");
+const char* get_session_type(void) {
+    const char* ST = getenv("XDG_SESSION_TYPE");
 
-    if (WM == NULL || WM[0] == '\0') {
+    if (ST == NULL || ST[0] == '\0') {
         return "Unknown";
     }
 
-    return WM;
+    return ST;
 }
 
 // get terminal from $TERM
@@ -173,6 +173,64 @@ const char* get_terminal(void) {
     } 
 
     return TERM;
+}
+
+// get CPU info from /proc/cpuinfo and sysconf()
+const char* get_cpu(void) {
+    static char result[256];
+
+    FILE* cpuFile = fopen("/proc/cpuinfo", "r");
+
+    if (cpuFile == NULL) {
+        perror("Error opening /proc/cpuinfo");
+        return "Unknown";
+    }
+
+    char buffer[512];
+    char model[256] = "Unknown";
+    double frequency = 0;
+
+    while (fgets(buffer, sizeof(buffer), cpuFile) != NULL) {
+        if (strncmp(buffer, "model name", 10) == 0 ||
+            strncmp(buffer, "Hardware", 8) == 0 ||
+            strncmp(buffer, "Processor", 9) == 0) {
+
+            char* value = strchr(buffer, ':');
+
+            if (value != NULL) {
+                value++;
+                while (*value == ' ' || *value == '\t') {
+                    value++;
+                }
+
+                value[strcspn(value, "\r\n")] = '\0';
+                snprintf(model, sizeof(model), "%s", value);
+            }
+        }
+
+        if (strncmp(buffer, "cpu MHz", 7) == 0 && frequency == 0) {
+            sscanf(buffer, "cpu MHz : %lf", &frequency);
+        }
+    }
+
+    fclose(cpuFile);
+
+    long threads = sysconf(_SC_NPROCESSORS_ONLN);
+
+    if (threads < 1) {
+        threads = 1;
+    }
+
+    if (frequency > 0) {
+        snprintf(result, sizeof(result), "%.180s (%ld) @ %.2f GHz",
+                model, threads, frequency / 1000.0);
+    }
+    
+    else {
+        snprintf(result, sizeof(result), "%.180s (%ld)", model, threads);
+    }
+
+    return result;
 }
 
 // get memory info from /proc/meminfo 
@@ -202,7 +260,7 @@ const char* get_memory(void) {
 
 
     fclose(memoryFile);
-    if (total == 0 || available == 0) {
+    if (total == 0) {
         return "Unknown";
     }
 
@@ -219,6 +277,51 @@ const char* get_memory(void) {
     return result;
 }
 
+// get swap info from /proc/meminfo
+const char* get_swap(void) {
+    FILE* swapFile = fopen("/proc/meminfo", "r");
+
+    if (swapFile == NULL) {
+        perror("Error opening /proc/meminfo");
+        return "Unknown";
+    }
+
+    char buffer[512];
+
+    unsigned long long total = 0;
+    unsigned long long free = 0;
+
+    while (fgets(buffer, sizeof(buffer), swapFile) != NULL) {
+        if (strncmp(buffer, "SwapTotal:", 10) == 0) {
+            sscanf(buffer, "SwapTotal: %llu kB", &total);
+        }
+
+        if (strncmp(buffer, "SwapFree:", 9) == 0) {
+            sscanf(buffer, "SwapFree: %llu kB", &free);
+        }
+    }
+
+    fclose(swapFile);
+
+    if (total == 0) {
+        return "0 B / 0 B (0%)";
+    }
+
+    unsigned long long used = total - free;
+
+    double totalGB = (double)total / (1024 * 1024);
+    double usedGB = (double)used / (1024 * 1024);
+
+    double percentage = (double)used / total * 100;
+
+    static char result[128];
+
+    snprintf(result, sizeof(result), "%.2f GiB / %.2f GiB (%.0f%%)",
+             usedGB, totalGB, percentage);
+
+    return result;
+}
+
 // get disk from sys/statvfs.h
 const char* get_disk(void) {
     struct statvfs disk;
@@ -231,6 +334,10 @@ const char* get_disk(void) {
     unsigned long long total = disk.f_blocks * disk.f_frsize;
     unsigned long long available = disk.f_bavail * disk.f_frsize;
     unsigned long long used = total - available;
+    
+    if (total == 0) {
+        return "Unknown";
+    }
 
     double totalGB = (double)total / (1024 * 1024 * 1024);
     double usedGB = (double)used / (1024 * 1024 * 1024);
@@ -242,3 +349,37 @@ const char* get_disk(void) {
 
     return result;
 }
+
+// get local ip by ip
+const char* get_local_ip(void) {
+    static char ip[64];
+
+    FILE* pipe = popen("ip -o -4 addr show scope global | awk 'NR==1 {print $4}'", "r");
+
+    if (pipe == NULL) {
+        return "Unknown";
+    }
+
+    if (fgets(ip, sizeof(ip), pipe) == NULL) {
+        pclose(pipe);
+        return "Unknown";
+    }
+
+    pclose(pipe);
+    ip[strcspn(ip, "\n")] = '\0';
+
+    return ip;
+}
+
+// get locale from $LANG
+const char * get_locale(void) {
+    const char * LOCALE = getenv("LANG");
+
+    if (LOCALE == NULL || LOCALE[0] == '\0') {
+        return "Unknown";
+    }
+    
+    return LOCALE;
+}
+
+

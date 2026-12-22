@@ -1,6 +1,7 @@
 #include "colors.h"
 
 #include <string.h>
+#include <ncurses.h>
 
 // function to compare input color with ncurses colors
 int define_color(const char* str) {
@@ -47,5 +48,36 @@ void print_colored(int y, int x, const char* text) {
 
     if (has_colors()) {
         attroff(COLOR_PAIR(1));
+    }
+}
+
+void print_color_blocks(int y, int x) {
+    int colors[] = {
+        COLOR_BLACK,
+        COLOR_RED,
+        COLOR_GREEN,
+        COLOR_YELLOW,
+        COLOR_BLUE,
+        COLOR_MAGENTA,
+        COLOR_CYAN,
+        COLOR_WHITE
+    };
+
+    for (int i = 0; i < 8; i++) {
+        init_pair(10 + i, COLOR_BLACK, colors[i]);
+
+        attron(COLOR_PAIR(10 + i));
+        mvaddstr(y, x + i * 3, "   ");
+        attroff(COLOR_PAIR(10 + i));
+    }
+
+    if (COLORS >= 16) {
+        for (int i = 0; i < 8; i++) {
+            init_pair(18 + i, COLOR_BLACK, i + 8);
+
+            attron(COLOR_PAIR(18 + i));
+            mvaddstr(y + 1, x + i * 3, "   ");
+            attroff(COLOR_PAIR(18 + i));
+        }
     }
 }

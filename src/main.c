@@ -6,13 +6,19 @@
 #include <ncurses.h>
 #include <string.h>
 #include <unistd.h>
+#include <time.h>
 #include <stdlib.h>
 #include <ctype.h>
 #include <stdbool.h>
-
+#include <ifaddrs.h>
+#include <arpa/inet.h>
+#include <net/if.h>
 
 // main func
 int main(int argc, char* argv[]) {
+
+    srand((unsigned int)time(NULL)); // for random logo
+
     initscr();
     
     int STANDART_COLOR = COLOR_RED;
@@ -38,16 +44,21 @@ int main(int argc, char* argv[]) {
 
     int ch;
 
+    int logo_mode = rand() % 2 + 1;
+
     while (true) {
         clear();
         box(stdscr, 0, 0);
 
         // print LOGO:
-        print_astfetch(stdscr);
+        print_astfetch(stdscr, logo_mode);
 
         int y, x;
         getyx(stdscr, y, x);
-        const int X_POS = x + 3;
+
+        (void)x;
+
+        const int X_POS = 3;
 
         if (has_colors()) {
             wattron(stdscr, COLOR_PAIR(1));
@@ -114,9 +125,9 @@ int main(int argc, char* argv[]) {
         mvprintw(y, X_POS + 4, "%s", get_desktop_environment());
         y++;
 
-        // pirnt WM:
-        print_colored(y, X_POS, "WM: ");
-        mvprintw(y, X_POS + 4, "%s", get_window_manager());
+        // pirnt ST:
+        print_colored(y, X_POS, "ST: ");
+        mvprintw(y, X_POS + 4, "%s", get_session_type());
         y++;
         
         // print TERMINAL:
@@ -124,15 +135,37 @@ int main(int argc, char* argv[]) {
         mvprintw(y, X_POS + 10, "%s", get_terminal());
         y++;
 
+        // print CPU:
+        print_colored(y, X_POS, "CPU: ");
+        mvprintw(y, X_POS + 5, "%s", get_cpu());
+        y++;
+
         // print MEMORY:
         print_colored(y, X_POS, "Memory: ");
         mvprintw(y, X_POS + 8, "%s", get_memory());
         y++;
 
-        //print DISK:
-        print_colored(y, X_POS, "Disk (/) ");
-        mvprintw(y, X_POS + 9, "%s", get_disk());
+        // print SWAP:
+        print_colored(y, X_POS, "Swap: ");
+        mvprintw(y, X_POS + 6, "%s", get_swap());
         y++;
+
+        // print DISK:
+        print_colored(y, X_POS, "Disk (/): ");
+        mvprintw(y, X_POS + 10, "%s", get_disk());
+        y++;
+
+        // pirnt LOCAL IP:
+        print_colored(y, X_POS, "Local IP: ");
+        mvprintw(y, X_POS + 10, "%s", get_local_ip());
+        y++;
+
+        // print LOCALE:
+        print_colored(y, X_POS, "Locale: ");
+        mvprintw(y, X_POS + 8, "%s", get_locale());
+        y++;
+
+        print_color_blocks(y+1, X_POS);
 
         refresh();
 
