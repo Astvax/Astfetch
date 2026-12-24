@@ -21,7 +21,7 @@ int main(int argc, char* argv[]) {
 
     initscr();
     
-    int STANDART_COLOR = COLOR_RED;
+    int STANDARD_COLOR = COLOR_RED;
 
     char* color;
 
@@ -32,25 +32,32 @@ int main(int argc, char* argv[]) {
             color[i] = toupper((unsigned char)color[i]); 
         }
 
-        STANDART_COLOR = define_color(color);
+        STANDARD_COLOR = define_color(color);
     }
 
 
-    init_colors(STANDART_COLOR);
+    init_colors(STANDARD_COLOR);
 
     keypad(stdscr, TRUE);
     noecho();
     curs_set(0);
 
     int ch;
-
     int logo_mode = rand() % 2 + 1;
+
+    const char* logo_path = "assets/distros/lfs.txt";
+
+    const int LOGO_X = 3;
+    const int LOGO_GAP = 2;
+
+    const int logo_width = get_logo_width(logo_path);
+    const int X_POS = LOGO_X + logo_width + LOGO_GAP;
 
     while (true) {
         clear();
         box(stdscr, 0, 0);
 
-        // print LOGO:
+        // Print AstFetch logo
         print_astfetch(stdscr, logo_mode);
 
         int y, x;
@@ -58,7 +65,8 @@ int main(int argc, char* argv[]) {
 
         (void)x;
 
-        const int X_POS = 3;
+        // print DISTRO LOGO
+        print_distro_logo(stdscr, logo_path, y, LOGO_X);
 
         if (has_colors()) {
             wattron(stdscr, COLOR_PAIR(1));
@@ -83,10 +91,10 @@ int main(int argc, char* argv[]) {
         }
 
         y++;
+
         if (has_colors()) {
             wattroff(stdscr, COLOR_PAIR(1));
         }
-
 
         // print OS:
         print_colored(y, X_POS, "OS: ");

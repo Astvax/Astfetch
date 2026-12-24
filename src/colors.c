@@ -29,14 +29,21 @@ int define_color(const char* str) {
     return COLOR_RED;
 }
 
-// initialize ncurses colors
+// initialize ncruses colors
 void init_colors(int color) {
     if (has_colors()) {
         start_color();
         use_default_colors();
+
         init_pair(1, color, -1);
+
+        
+        init_pair(30, COLOR_WHITE, -1);
+        init_pair(31, COLOR_BLACK, -1);
+        init_pair(32, COLOR_YELLOW, -1);
     }
 }
+
 
 // print text with selected color
 void print_colored(int y, int x, const char* text) {
@@ -50,6 +57,7 @@ void print_colored(int y, int x, const char* text) {
         attroff(COLOR_PAIR(1));
     }
 }
+
 
 void print_color_blocks(int y, int x) {
     int colors[] = {

@@ -2,6 +2,7 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 
 void print_astfetch(WINDOW* win, int mode) {
     const char* filename = (mode == 1)
@@ -32,4 +33,79 @@ void print_astfetch(WINDOW* win, int mode) {
     }
 
     fclose(astfetch);
+}
+
+void print_distro_logo(WINDOW* win, const char* filename, int y, int x) {
+    FILE* logo = fopen(filename, "r");
+
+    if (logo == NULL) {
+        return;
+    }
+
+    char buffer[512];
+    int color = 1;
+
+    while (fgets(buffer, sizeof(buffer), logo) != NULL) {
+        wmove(win, y, x);
+
+        for (int i = 0; buffer[i] != '\0'; i++) {
+            if (buffer[i] == '$' &&
+                buffer[i + 1] >= '1' &&
+                buffer[i + 1] <= '3') {
+
+                color = 30 + (buffer[i + 1] - '1');
+
+                if (has_colors()) {
+                    wattrset(win, COLOR_PAIR(color));
+                }
+
+                i++;
+            }
+            else if (buffer[i] != '\n' && buffer[i] != '\r') {
+                waddch(win, buffer[i]);
+            }
+        }
+
+        y++;
+    }
+
+    wattrset(win, A_NORMAL);
+    fclose(logo);
+}
+
+
+int get_logo_width(const char* path) {
+    FILE* file = fopen(path, "r");
+
+    if (file == NULL) {
+        return 0;
+    }
+
+    char buffer[1024];
+    int max_width = 0;
+
+    while (fgets(buffer, sizeof(buffer), file) != NULL) {
+        int width = 0;
+
+        for (int i = 0; buffer[i] != '\0'; i++) {
+            // Skip color markers
+            if (buffer[i] == '$' &&
+                buffer[i + 1] >= '1' &&
+                buffer[i + 1] <= '3') {
+
+                i++;
+            }
+            else if (buffer[i] != '\n' && buffer[i] != '\r') {
+                width++;
+            }
+        }
+
+        if (width > max_width) {
+            max_width = width;
+        }
+    }
+
+    fclose(file);
+
+    return max_width;
 }
